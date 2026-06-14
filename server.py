@@ -24,7 +24,13 @@ from fastapi.responses import FileResponse
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 CHANNEL = os.getenv("CHANNEL", "trades.raw")
 REDIS_RETRY_DELAY = float(os.getenv("REDIS_RETRY_DELAY", "5"))
+DEBUG = os.getenv("DEBUG", "false").lower() in ("1", "true", "yes")
 REPLAY_BUFFER_SIZE = 60
+
+
+def debug_log(msg: str) -> None:
+    if DEBUG:
+        print(msg)
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_HTML = BASE_DIR / "index.html"
 
@@ -71,7 +77,7 @@ def format_trade(trade: dict) -> dict:
 
 async def broadcast(msg: str) -> None:
     dead = []
-    print(f"[broadcast] {len(connected_clients)} client(s) connected")
+    debug_log(f"[broadcast] {len(connected_clients)} client(s) connected")
     for ws, q in connected_clients.items():
         try:
             await q.put(msg)
@@ -114,7 +120,7 @@ async def redis_listener() -> None:
             print(f"[redis] subscribed to '{CHANNEL}' @ {REDIS_URL}")
 
             async for message in pubsub.listen():
-                print(f"[redis] raw type={message.get('type')} data={str(message.get('data',''))[:200]}")
+                debug_log(f"[redis] raw type={message.get('type')} data={str(message.get('data',''))[:200]}")
 
                 if message.get("type") != "message":
                     continue
